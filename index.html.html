@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Password Strength Analyzer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px 14px;min-height:100vh;background:#eef3fb;font-family:Arial,Helvetica,sans-serif;color:#172033}
+.container{max-width:620px;margin:auto}.card{background:white;border-radius:20px;padding:26px 22px;box-shadow:0 12px 35px rgba(29,55,95,.10)}
+.lock{font-size:36px}h1{color:#205bd7;font-size:clamp(26px,7vw,34px);margin:10px 0}.intro{color:#647084;line-height:1.5;margin-bottom:26px}
+label{display:block;font-weight:bold;margin-bottom:9px}.password-wrap{display:flex;gap:8px}
+input{min-width:0;flex:1;width:100%;padding:14px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
+button{border:0;border-radius:10px;font-weight:bold;cursor:pointer}.toggle{padding:0 14px;background:#e8efff;color:#205bd7}
+.privacy{color:#7a8494;font-size:12px;line-height:1.5}.meter{height:11px;background:#e7ebf2;border-radius:20px;overflow:hidden;margin-top:24px}
+#meterFill{height:100%;width:0;background:#94a3b8;transition:width .2s}.strength{font-weight:bold;margin:10px 0 24px}
+h2{font-size:18px;margin:22px 0 12px}.checks{list-style:none;padding:0;margin:0;display:grid;gap:11px}
+.checks li{color:#7b8492}.checks li:before{content:"○";display:inline-block;width:25px;color:#9aa4b2;font-weight:bold}
+.checks li.pass{color:#16845b}.checks li.pass:before{content:"✓";color:#16845b}
+.suggestion{background:#f3f7ff;border-radius:12px;padding:2px 16px 14px;margin-top:24px;line-height:1.55}
+.suggestion h2{color:#205bd7}#feedback{color:#4c586b;margin-bottom:0}
+.clear{margin-top:22px;width:100%;padding:14px;color:white;background:#2563eb;font-size:15px}
+footer{text-align:center;color:#7b8492;font-size:12px;padding:18px}
+</style>
+</head>
+<body>
+<main class="container"><section class="card">
+<div class="lock">🔐</div><h1>Password Strength Analyzer</h1>
+<p class="intro">Check how strong a password is and learn how to improve it.</p>
+<label for="password">Enter a sample password</label>
+<div class="password-wrap"><input id="password" type="password" placeholder="Type a password" autocomplete="off"><button id="toggle" class="toggle" type="button">Show</button></div>
+<p class="privacy">For this demo, use a sample password—not a password you use for an account. Nothing is saved or sent.</p>
+<div class="meter"><div id="meterFill"></div></div><p id="strength" class="strength">Strength: Not checked</p>
+<h2>Security checks</h2>
+<ul class="checks">
+<li id="length">At least 12 characters</li><li id="upper">Contains an uppercase letter</li>
+<li id="lower">Contains a lowercase letter</li><li id="number">Contains a number</li>
+<li id="symbol">Contains a special character</li><li id="unique">Avoids repeated-character patterns</li>
+</ul>
+<div class="suggestion"><h2>Suggestions</h2><p id="feedback">Enter a sample password to see suggestions.</p></div>
+<button id="clear" class="clear" type="button">Clear</button>
+</section><footer>Learning project · Password checks run locally in your browser.</footer></main>
+<script>
+const passwordInput=document.getElementById("password");
+const toggleButton=document.getElementById("toggle");
+const meterFill=document.getElementById("meterFill");
+const strengthText=document.getElementById("strength");
+const feedback=document.getElementById("feedback");
+const checks={length:document.getElementById("length"),upper:document.getElementById("upper"),lower:document.getElementById("lower"),number:document.getElementById("number"),symbol:document.getElementById("symbol"),unique:document.getElementById("unique")};
+function updateAnalyzer(){
+ const password=passwordInput.value;
+ if(!password){Object.values(checks).forEach(x=>x.classList.remove("pass"));meterFill.style.width="0%";meterFill.style.background="#94a3b8";strengthText.textContent="Strength: Not checked";feedback.textContent="Enter a sample password to see suggestions.";return;}
+ const result={length:password.length>=12,upper:/[A-Z]/.test(password),lower:/[a-z]/.test(password),number:/[0-9]/.test(password),symbol:/[^A-Za-z0-9]/.test(password),unique:!/(.)\\1{2,}/.test(password)};
+ Object.entries(result).forEach(([k,v])=>checks[k].classList.toggle("pass",v));
+ const common=/password|qwerty|123456|abcdef|letmein/i.test(password);
+ const score=Object.values(result).filter(Boolean).length;
+ let level="Weak",color="#dc5454";
+ if(score>=6&&!common){level="Strong";color="#159b68"}else if(score>=4&&!common){level="Moderate";color="#e39a24"}
+ meterFill.style.width=((common?Math.min(score,2):score)/6*100)+"%";meterFill.style.background=color;
+ strengthText.textContent="Strength: "+level;
+ const tips=[];if(!result.length)tips.push("Use at least 12 characters.");if(!result.upper)tips.push("Add an uppercase letter.");if(!result.lower)tips.push("Add a lowercase letter.");if(!result.number)tips.push("Add a number.");if(!result.symbol)tips.push("Add a special character.");if(!result.unique)tips.push("Avoid repeating the same character three or more times.");if(common)tips.push("Avoid common words and predictable sequences.");
+ feedback.textContent=tips.length?tips.join(" "):"Good work. A longer, unique passphrase is usually easier to remember and harder to guess.";
+}
+passwordInput.addEventListener("input",updateAnalyzer);
+toggleButton.addEventListener("click",()=>{const show=passwordInput.type==="password";passwordInput.type=show?"text":"password";toggleButton.textContent=show?"Hide":"Show";});
+document.getElementById("clear").addEventListener("click",()=>{passwordInput.value="";passwordInput.type="password";toggleButton.textContent="Show";updateAnalyzer();passwordInput.focus();});
+</script>
+</body></html>
